@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'modules_screen.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -8,7 +10,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // États principaux (étapes 2, 3, 11 et 12)
   bool isFavorite = false;
   bool accepted = false;
   bool showDetails = true;
@@ -21,7 +22,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int modificationsCount = 0;
 
-  // Clé du formulaire et contrôleurs de texte (étape 4 + section 11)
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final TextEditingController nameController = TextEditingController(
     text: 'Sara El Amrani',
@@ -33,7 +33,19 @@ class _HomeScreenState extends State<HomeScreen> {
     text: 'sara.elamrani@eniad.ma',
   );
 
-  // Carte de prévisualisation du profil (étapes 5, 6, 11 et 12)
+  Widget _buildCatalogButton() {
+    return FilledButton.icon(
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ModulesScreen()),
+        );
+      },
+      icon: const Icon(Icons.menu_book),
+      label: const Text('Catalogue des modules'),
+    );
+  }
+
   Widget buildProfilePreview() {
     final String displayName = savedName.isNotEmpty ? savedName : 'Etudiant';
     final String displayFiliere = savedFiliere.isNotEmpty
@@ -43,57 +55,65 @@ class _HomeScreenState extends State<HomeScreen> {
         ? savedEmail
         : 'Non precise';
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const CircleAvatar(radius: 28, child: Icon(Icons.person)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    displayName,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                Row(
+                  children: [
+                    const CircleAvatar(radius: 28, child: Icon(Icons.person)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        displayName,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ),
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          isFavorite = !isFavorite;
+                        });
+                      },
+                      icon: Icon(
+                        isFavorite ? Icons.favorite : Icons.favorite_border,
+                        color: isFavorite ? Colors.red : null,
+                      ),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  onPressed: () {
-                    setState(() {
-                      isFavorite = !isFavorite;
-                    });
-                  },
-                  icon: Icon(
-                    isFavorite ? Icons.favorite : Icons.favorite_border,
-                    color: isFavorite ? Colors.red : null,
-                  ),
+                const SizedBox(height: 12),
+                if (showDetails) Text('Filiere : $displayFiliere'),
+                if (showEmail) ...[
+                  const SizedBox(height: 6),
+                  Text('Email academique : $displayEmail'),
+                ],
+                const SizedBox(height: 8),
+                Text(
+                  'Nombre de modifications : ${modificationsCount.toString()}',
                 ),
+                if (message.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(message),
+                ],
               ],
             ),
-            const SizedBox(height: 12),
-            if (showDetails) Text('Filiere : $displayFiliere'),
-            if (showEmail) ...[
-              const SizedBox(height: 6),
-              Text('Email academique : $displayEmail'),
-            ],
-            const SizedBox(height: 8),
-            Text('Nombre de modifications : ${modificationsCount.toString()}'),
-            if (message.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(message),
-            ],
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: 12),
+        _buildCatalogButton(),
+      ],
     );
   }
 
-  // Formulaire avec validation (étape 7 + section 11)
   Widget buildProfileForm() {
     return Form(
       key: formKey,
@@ -113,6 +133,10 @@ class _HomeScreenState extends State<HomeScreen> {
               }
               if (trimmed.length < 3) {
                 return 'Au moins 3 caracteres';
+              }
+              final RegExp nameRegExp = RegExp(r"^[a-zA-ZÀ-ÿ\s'-]+$");
+              if (!nameRegExp.hasMatch(trimmed)) {
+                return 'Le nom ne doit contenir que des lettres';
               }
               return null;
             },
@@ -159,7 +183,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Validation et sauvegarde des données (étape 9 + section 12)
   void saveProfile() {
     final bool isValid = formKey.currentState?.validate() ?? false;
     if (!isValid) {
@@ -182,7 +205,6 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  // Bloc commun aux petits et grands écrans (étapes 6, 8, 9 et 11)
   List<Widget> _buildFormControls() {
     return [
       buildProfileForm(),
@@ -224,7 +246,6 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
   }
 
-  // Assemblage responsive avec LayoutBuilder (étape 10)
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -247,7 +268,9 @@ class _HomeScreenState extends State<HomeScreen> {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: buildProfilePreview()),
+                  Expanded(
+                    child: SingleChildScrollView(child: buildProfilePreview()),
+                  ),
                   const SizedBox(width: 24),
                   Expanded(child: ListView(children: _buildFormControls())),
                 ],
@@ -259,7 +282,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Libération des contrôleurs (étape 4)
   @override
   void dispose() {
     nameController.dispose();
