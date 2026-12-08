@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
+
 import 'screens/home_screen.dart';
 
+import 'package:provider/provider.dart';
+
+import 'providers/modules_provider.dart';
+
 void main() {
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => ModulesProvider(),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {

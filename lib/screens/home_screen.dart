@@ -10,6 +10,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const int maxNameLength = 50;
+
   bool isFavorite = false;
   bool accepted = false;
   bool showDetails = true;
@@ -134,6 +136,9 @@ class _HomeScreenState extends State<HomeScreen> {
               if (trimmed.length < 3) {
                 return 'Au moins 3 caracteres';
               }
+              if (trimmed.length > 30) {
+                return 'Au plus 30 caracteres';
+              }
               final RegExp nameRegExp = RegExp(r"^[a-zA-ZÀ-ÿ\s'-]+$");
               if (!nameRegExp.hasMatch(trimmed)) {
                 return 'Le nom ne doit contenir que des lettres';
@@ -155,6 +160,9 @@ class _HomeScreenState extends State<HomeScreen> {
               }
               if (trimmed.length < 2) {
                 return 'Au moins 2 caracteres';
+              }
+              if (trimmed.length > 30) {
+                return 'Au plus 30 caracteres';
               }
               return null;
             },
@@ -196,10 +204,26 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
+    final String nextName = nameController.text.trim();
+    final String nextFiliere = filiereController.text.trim();
+    final String nextEmail = emailController.text.trim();
+
+    final bool hasChanges =
+        nextName != savedName ||
+        nextFiliere != savedFiliere ||
+        nextEmail != savedEmail;
+
+    if (!hasChanges) {
+      setState(() {
+        message = 'Aucun changement detecte.';
+      });
+      return;
+    }
+
     setState(() {
-      savedName = nameController.text.trim();
-      savedFiliere = filiereController.text.trim();
-      savedEmail = emailController.text.trim();
+      savedName = nextName;
+      savedFiliere = nextFiliere;
+      savedEmail = nextEmail;
       modificationsCount += 1;
       message = 'Profil mis a jour avec succes.';
     });

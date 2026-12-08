@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/modules_provider.dart';
 import '../models/teaching_module.dart';
 import 'module_detail_screen.dart';
 
@@ -42,46 +44,21 @@ class _ModulesScreenState extends State<ModulesScreen> {
     ),
   ];
 
-  final Set<String> _favorites = {};
   int _selectedIndex = 0;
 
-  Future<void> _openModule(TeachingModule module) async {
-    final bool? result = await Navigator.push<bool>(
+  void _openModule(TeachingModule module) {
+    Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => ModuleDetailScreen(
-          module: module,
-          isFavorite: _favorites.contains(module.code),
-        ),
-      ),
-    );
-
-    if (!mounted || result == null) return;
-
-    setState(() {
-      if (result) {
-        _favorites.add(module.code);
-      } else {
-        _favorites.remove(module.code);
-      }
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result
-              ? '${module.titre} ajoute aux favoris'
-              : '${module.titre} retire des favoris',
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => ModuleDetailScreen(module: module)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final favorites = context.watch<ModulesProvider>();
     final visibleModules = _selectedIndex == 0
         ? _modules
-        : _modules.where((m) => _favorites.contains(m.code)).toList();
+        : _modules.where((m) => favorites.isFavorite(m.code)).toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(_selectedIndex == 0 ? 'Modules' : 'Favoris')),
@@ -94,34 +71,72 @@ class _ModulesScreenState extends State<ModulesScreen> {
               child: Text(
                 _selectedIndex == 0
                     ? 'Catalogue des modules'
-                    : '${_favorites.length} favori(s)',
+                    : '${favorites.favoritesCount} favori(s)',
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ),
+            Consumer<ModulesProvider>(
+              builder: (context, favorites, child) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.favorite, color: Colors.red),
+                      title: const Text('Mes favoris'),
+                      trailing: Text('${favorites.favoritesCount}'),
+                    ),
+                  ),
+                );
+              },
+            ),
             Expanded(
               child: visibleModules.isEmpty
-                  ? const Center(child: Text('Aucun favori'))
+                  ? Center(
+                      child: Text(
+                        _selectedIndex == 0 ? 'Aucun module' : 'Aucun favori',
+                      ),
+                    )
                   : ListView.builder(
                       itemCount: visibleModules.length,
                       itemBuilder: (context, index) {
                         final module = visibleModules[index];
-                        final favorite = _favorites.contains(module.code);
+                        final favorite = favorites.isFavorite(module.code);
 
                         return Card(
                           child: ListTile(
                             leading: CircleAvatar(
                               child: Icon(
                                 favorite ? Icons.favorite : Icons.menu_book,
+                                color: favorite ? Colors.red : null,
                               ),
                             ),
                             title: Text(module.titre),
                             subtitle: Text(
                               '${module.filiere} - ${module.volumeHeures} h',
                             ),
-                            trailing: const Icon(Icons.chevron_right),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: favorite
+                                      ? 'Retirer des favoris'
+                                      : 'Ajouter aux favoris',
+                                  onPressed: () => context
+                                      .read<ModulesProvider>()
+                                      .toggleFavorite(module.code),
+                                  icon: Icon(
+                                    favorite
+                                        ? Icons.favorite
+                                        : Icons.favorite_border,
+                                    color: favorite ? Colors.red : null,
+                                  ),
+                                ),
+                                const Icon(Icons.chevron_right),
+                              ],
+                            ),
                             onTap: () => _openModule(module),
                           ),
                         );

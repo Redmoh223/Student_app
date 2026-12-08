@@ -1,17 +1,15 @@
 import "package:flutter/material.dart";
+import 'package:provider/provider.dart';
 
+import '../providers/modules_provider.dart';
 import '../models/teaching_module.dart';
 
 class ModuleDetailScreen extends StatelessWidget {
   final TeachingModule module;
-  final bool isFavorite;
-  const ModuleDetailScreen({
-    super.key,
-    required this.module,
-    required this.isFavorite,
-  });
+  const ModuleDetailScreen({super.key, required this.module});
   @override
   Widget build(BuildContext context) {
+    final isFavorite = context.watch<ModulesProvider>().isFavorite(module.code);
     return Scaffold(
       appBar: AppBar(title: Text(module.titre)),
       body: SafeArea(
@@ -38,7 +36,8 @@ class ModuleDetailScreen extends StatelessWidget {
               const Spacer(),
               FilledButton.icon(
                 onPressed: () {
-                  Navigator.pop<bool>(context, !isFavorite);
+                  context.read<ModulesProvider>().toggleFavorite(module.code);
+                  Navigator.pop(context);
                 },
                 icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
                 label: Text(
