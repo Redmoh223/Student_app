@@ -13,37 +13,6 @@ class ModulesScreen extends StatefulWidget {
 }
 
 class _ModulesScreenState extends State<ModulesScreen> {
-  final List<TeachingModule> _modules = const [
-    TeachingModule(
-      code: 'M01',
-      titre: 'Flutter',
-      filiere: 'GINF',
-      description: 'Applications mobiles multiplateformes.',
-      volumeHeures: 39,
-    ),
-    TeachingModule(
-      code: 'M02',
-      titre: 'Machine Learning',
-      filiere: 'IA',
-      description: 'Introduction aux modeles predictifs.',
-      volumeHeures: 42,
-    ),
-    TeachingModule(
-      code: 'M03',
-      titre: 'Reseaux',
-      filiere: 'IRSI',
-      description: 'Reseaux et protocoles de communication.',
-      volumeHeures: 36,
-    ),
-    TeachingModule(
-      code: 'M04',
-      titre: 'Bases de donnees',
-      filiere: 'GINF',
-      description: 'Modelisation et interrogation des donnees.',
-      volumeHeures: 40,
-    ),
-  ];
-
   int _selectedIndex = 0;
 
   void _openModule(TeachingModule module) {
@@ -57,11 +26,24 @@ class _ModulesScreenState extends State<ModulesScreen> {
   Widget build(BuildContext context) {
     final favorites = context.watch<ModulesProvider>();
     final visibleModules = _selectedIndex == 0
-        ? _modules
-        : _modules.where((m) => favorites.isFavorite(m.code)).toList();
+        ? favorites.modules
+        : favorites.modules.where((m) => favorites.isFavorite(m.code)).toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(_selectedIndex == 0 ? 'Modules' : 'Favoris')),
+      appBar: AppBar(
+        title: Text(_selectedIndex == 0 ? 'Modules' : 'Favoris'),
+        actions: [
+          IconButton(
+            tooltip: 'Actualiser',
+            icon: const Icon(Icons.refresh),
+            onPressed: favorites.isLoading
+                ? null
+                : () {
+                    context.read<ModulesProvider>().loadModules();
+                  },
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,57 +74,7 @@ class _ModulesScreenState extends State<ModulesScreen> {
                 );
               },
             ),
-            Expanded(
-              child: visibleModules.isEmpty
-                  ? Center(
-                      child: Text(
-                        _selectedIndex == 0 ? 'Aucun module' : 'Aucun favori',
-                      ),
-                    )
-                  : ListView.builder(
-                      itemCount: visibleModules.length,
-                      itemBuilder: (context, index) {
-                        final module = visibleModules[index];
-                        final favorite = favorites.isFavorite(module.code);
-
-                        return Card(
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              child: Icon(
-                                favorite ? Icons.favorite : Icons.menu_book,
-                                color: favorite ? Colors.red : null,
-                              ),
-                            ),
-                            title: Text(module.titre),
-                            subtitle: Text(
-                              '${module.filiere} - ${module.volumeHeures} h',
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: favorite
-                                      ? 'Retirer des favoris'
-                                      : 'Ajouter aux favoris',
-                                  onPressed: () => context
-                                      .read<ModulesProvider>()
-                                      .toggleFavorite(module.code),
-                                  icon: Icon(
-                                    favorite
-                                        ? Icons.favorite
-                                        : Icons.favorite_border,
-                                    color: favorite ? Colors.red : null,
-                                  ),
-                                ),
-                                const Icon(Icons.chevron_right),
-                              ],
-                            ),
-                            onTap: () => _openModule(module),
-                          ),
-                        );
-                      },
-                    ),
-            ),
+            Expanded(child: _buildModulesList(favorites, visibleModules)),
           ],
         ),
       ),
@@ -166,6 +98,55 @@ class _ModulesScreenState extends State<ModulesScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildModulesList(
+    ModulesProvider favorites,
+    List<TeachingModule> visibleModules,
+  ) {
+    if (favorites.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (favorites.error != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(favorites.error!),
+            FilledButton(
+              onPressed: () => context.read<ModulesProvider>().loadModules(),
+              child: const Text('Reessayer'),
+            ),
+          ],
+        ),
+      );
+    }
+    if (visibleModules.isEmpty) {
+      return Center(
+        child: Text(_selectedIndex == 0 ? 'Aucun module' : 'Aucun favori'),
+      );
+    }
+    return ListView.builder(
+      itemCount: visibleModules.length,
+      itemBuilder: (context, index) {
+        final module = visibleModules[index];
+        final favorite = favorites.isFavorite(module.code);
+        return Card(
+          child: ListTile(
+            leading: CircleAvatar(
+              child: Icon(favorite ? Icons.favorite : Icons.menu_book),
+            ),
+            title: Text(module.titre),
+            subtitle: Text(
+              '${module.filiere} - '
+              '${module.volumeHeures} h',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _openModule(module),
+          ),
+        );
+      },
     );
   }
 }

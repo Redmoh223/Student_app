@@ -11,4 +11,13 @@ class TeachingModule {
     required this.description,
     required this.volumeHeures,
   });
+  factory TeachingModule.fromJson(Map<String, dynamic> json) {
+    return TeachingModule(
+      code: json['code'] as String,
+      titre: json['titre'] as String,
+      filiere: json['filiere'] as String,
+      description: json['description'] as String,
+      volumeHeures: json['volumeHeures'] as int,
+    );
+  }
 }

@@ -9,7 +9,7 @@ import 'providers/modules_provider.dart';
 void main() {
   runApp(
     ChangeNotifierProvider(
-      create: (_) => ModulesProvider(),
+      create: (_) => ModulesProvider()..loadModules(),
       child: const MyApp(),
     ),
   );
